@@ -13,6 +13,7 @@ import {
   type ReservationApiResponse,
   type TripApiResponse,
 } from "@/types";
+import { useDeleteConfirmation } from "@/hooks/useDeleteConfirmation";
 
 // Extended trip interface with reservations array
 interface TripWithReservations extends TripApiResponse {
@@ -33,8 +34,15 @@ export default function TripDetailPage() {
   const [editingReservation, setEditingReservation] = useState<ReservationApiResponse | null>(null);
 
   // Delete reservation state
-  const [deleteReservation, setDeleteReservation] = useState<ReservationApiResponse | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
+  const {
+    itemToDelete: deleteReservation,
+    setItemToDelete: setDeleteReservation,
+    isDeleting,
+    handleConfirmDelete,
+  } = useDeleteConfirmation<ReservationApiResponse>({
+    endpoint: (r) => `/api/reservations/${r.id}`,
+    onSuccess: fetchTrip,
+  });
 
   // Email modal state
   const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
@@ -89,26 +97,6 @@ export default function TripDetailPage() {
 
   const handleDeleteClick = (reservation: ReservationApiResponse) => {
     setDeleteReservation(reservation);
-  };
-
-  const handleConfirmDelete = async () => {
-    if (!deleteReservation) return;
-
-    setIsDeleting(true);
-    try {
-      const response = await fetch(`/api/reservations/${deleteReservation.id}`, {
-        method: "DELETE",
-      });
-
-      if (response.ok) {
-        setDeleteReservation(null);
-        fetchTrip();
-      }
-    } catch (error) {
-      console.error("Error deleting reservation:", error);
-    } finally {
-      setIsDeleting(false);
-    }
   };
 
   const handleReservationSuccess = () => {
