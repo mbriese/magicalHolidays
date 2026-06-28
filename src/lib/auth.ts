@@ -63,9 +63,12 @@ export const authOptions: NextAuthOptions = {
         session.user.id = token.id as string;
         const dbUser = await prisma.user.findUnique({
           where: { id: token.id as string },
-          select: { name: true, firstName: true, lastName: true, title: true, preferredName: true, displayPreference: true },
+          select: { name: true, firstName: true, lastName: true, title: true, preferredName: true, displayPreference: true, role: true },
         });
-        if (dbUser) session.user.name = getDisplayName(dbUser);
+        if (dbUser) {
+          session.user.name = getDisplayName(dbUser);
+          session.user.role = dbUser.role;
+        }
       }
       return session;
     },
@@ -80,4 +83,11 @@ export async function getAuthUser() {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) return null;
   return session.user;
+}
+
+// Returns the current user only if they are an ADMIN, otherwise null.
+export async function getAdminUser() {
+  const user = await getAuthUser();
+  if (!user || user.role !== "ADMIN") return null;
+  return user;
 }

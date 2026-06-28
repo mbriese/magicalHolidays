@@ -14,6 +14,11 @@ datasource db {
 // USER & AUTHENTICATION
 // ============================================
 
+enum UserRole {
+  USER  // Standard account
+  ADMIN // Can manage blog posts and other admin content
+}
+
 model User {
   id                 String        @id @default(cuid())
   email              String        @unique
@@ -24,6 +29,7 @@ model User {
   title              String?       // Mr., Ms., Mrs., Mx., Dr. (legacy)
   preferredName      String?       // User's preferred name (if different from firstName)
   displayPreference  String?       @default("firstName") // "firstName" | "preferredName"
+  role               UserRole      @default(USER) // Access level; ADMIN can manage blog posts
   favoriteCharacters String[]      // For Disney nuggets feature
   createdAt          DateTime      @default(now())
   updatedAt          DateTime      @updatedAt

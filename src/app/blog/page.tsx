@@ -4,64 +4,19 @@ import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 
 const NEWSLETTER_SUBSCRIBED_KEY = "lamplight-newsletter-subscribed";
-import type { BlogPost, BlogCategory } from "@/types";
+import type { BlogCategory } from "@/types";
 import { blogCategoryLabels } from "@/types";
 
-// Demo blog posts
-const demoPosts: BlogPost[] = [
-  {
-    id: "1",
-    title: "New Attraction Coming to Tomorrowland",
-    slug: "new-attraction-tomorrowland-2026",
-    excerpt:
-      "Exciting news! A brand new space-themed attraction is set to open this summer, promising an out-of-this-world experience for guests of all ages.",
-    content: "Full content here...",
-    category: "PARK_UPDATE",
-    isPublished: true,
-    publishedAt: new Date("2026-01-20"),
-    authorId: "admin",
-    createdAt: new Date("2026-01-20"),
-  },
-  {
-    id: "2",
-    title: "Spring Flower Festival Returns",
-    slug: "spring-flower-festival-2026",
-    excerpt:
-      "The beloved Spring Flower Festival is back with over 100 topiaries, fresh culinary experiences, and enchanting entertainment throughout the park.",
-    content: "Full content here...",
-    category: "HOLIDAY_EVENT",
-    isPublished: true,
-    publishedAt: new Date("2026-01-18"),
-    authorId: "admin",
-    createdAt: new Date("2026-01-18"),
-  },
-  {
-    id: "3",
-    title: "5 Tips for Beating the Crowds",
-    slug: "tips-beating-crowds",
-    excerpt:
-      "Planning your visit during peak season? Here are our top strategies for maximizing your time and minimizing wait times.",
-    content: "Full content here...",
-    category: "TIP",
-    isPublished: true,
-    publishedAt: new Date("2026-01-15"),
-    authorId: "admin",
-    createdAt: new Date("2026-01-15"),
-  },
-  {
-    id: "4",
-    title: "Mobile Ordering Now Available at More Locations",
-    slug: "mobile-ordering-expansion",
-    excerpt:
-      "Great news for hungry adventurers! Mobile ordering has expanded to 15 new quick-service locations across all parks.",
-    content: "Full content here...",
-    category: "GENERAL",
-    isPublished: true,
-    publishedAt: new Date("2026-01-10"),
-    authorId: "admin",
-    createdAt: new Date("2026-01-10"),
-  },
-];
+// Shape of a post returned by GET /api/blog (list view)
+type BlogListItem = {
+  id: string;
+  title: string;
+  slug: string;
+  excerpt: string | null;
+  category: BlogCategory;
+  publishedAt: string | null;
+  createdAt: string;
+};
 
 const categoryColors: Record<BlogCategory, string> = {
   PARK_UPDATE: "bg-[#1F2A44]/10 text-[#1F2A44] dark:bg-[#1F2A44]/30 dark:text-[#FFB957]",
@@ -72,8 +27,17 @@ const categoryColors: Record<BlogCategory, string> = {
 
 export default function BlogPage() {
   const { data: session } = useSession();
-  const [posts] = useState(demoPosts);
+  const [posts, setPosts] = useState<BlogListItem[]>([]);
+  const [postsLoading, setPostsLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState<BlogCategory | "ALL">("ALL");
+
+  useEffect(() => {
+    fetch("/api/blog")
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data) => setPosts(Array.isArray(data) ? data : []))
+      .catch(() => setPosts([]))
+      .finally(() => setPostsLoading(false));
+  }, []);
   const curatedFor = session?.user?.name ? ` curated for ${session.user.name}` : "";
 
   const [subscribed, setSubscribed] = useState(false);
@@ -151,8 +115,8 @@ export default function BlogPage() {
       ? posts
       : posts.filter((post) => post.category === selectedCategory);
 
-  const formatDate = (date: Date) => {
-    return date.toLocaleDateString("en-US", {
+  const formatDate = (date: string | Date) => {
+    return new Date(date).toLocaleDateString("en-US", {
       month: "long",
       day: "numeric",
       year: "numeric",
@@ -242,8 +206,16 @@ export default function BlogPage() {
         </div>
         </div>
 
+        {/* Loading State */}
+        {postsLoading && (
+          <div className="text-center py-20 text-slate-500 dark:text-slate-400">
+            <span className="text-4xl mb-4 block animate-pulse">📰</span>
+            Loading posts…
+          </div>
+        )}
+
         {/* Empty State */}
-        {filteredPosts.length === 0 && (
+        {!postsLoading && filteredPosts.length === 0 && (
           <div className="text-center py-20">
             <span className="text-6xl mb-6 block">📰</span>
             <h2 className="font-serif text-2xl font-bold text-[#1F2A44] dark:text-white mb-3">

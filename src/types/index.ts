@@ -6,6 +6,9 @@ export type ReservationType = "PARK" | "RIDE" | "HOTEL" | "CAR" | "FLIGHT";
 // Trip Roles
 export type TripRole = "OWNER" | "MEMBER";
 
+// User access roles
+export type UserRole = "USER" | "ADMIN";
+
 // Structured guest for a trip (additional guests flow)
 export interface GuestDetail {
   firstName: string;
@@ -63,6 +66,7 @@ export interface User {
   id: string;
   email: string;
   name: string | null;
+  role: UserRole;
   favoriteCharacters: string[];
   createdAt: Date;
 }
