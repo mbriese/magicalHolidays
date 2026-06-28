@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { blogCategoryLabels, type BlogCategory } from "@/types";
+import BlogEngagement from "@/components/blog/BlogEngagement";
 
 type BlogPostDetail = {
   id: string;
@@ -162,26 +163,13 @@ export default function BlogPostPage() {
           </div>
         </article>
 
-        {/* Share & Actions */}
-        <div className="mt-12 pt-8 border-t border-[#E5E5E5] dark:border-slate-700">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <p className="text-sm text-slate-500 dark:text-slate-400 mb-2">
-                Found this helpful?
-              </p>
-              <div className="flex gap-2">
-                <button className="px-4 py-2 rounded-lg bg-[#1F2A44]/10 text-[#1F2A44] hover:bg-[#1F2A44]/20 dark:bg-[#1F2A44]/30 dark:text-[#FFB957] text-sm font-medium transition-colors">
-                  👍 Helpful
-                </button>
-                <button className="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-300 text-sm font-medium transition-colors">
-                  Share
-                </button>
-              </div>
-            </div>
-            <a href="/blog" className="btn-outline text-sm py-2 px-4">
-              More Articles
-            </a>
-          </div>
+        {/* Reactions & Comments */}
+        <BlogEngagement postSlug={post.slug} />
+
+        <div className="mt-10 text-center">
+          <a href="/blog" className="btn-outline text-sm py-2 px-4">
+            More Articles
+          </a>
         </div>
       </div>
     </div>

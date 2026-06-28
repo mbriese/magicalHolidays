@@ -41,6 +41,8 @@ model User {
   badges                UserBadge[]
   newsletterSubscriptions NewsletterSubscriber[]
   reservations          Reservation[]
+  comments              Comment[]
+  reactions             Reaction[]
 
   @@map("users")
 }
@@ -200,8 +202,71 @@ model BlogPost {
   // Relations
   authorId    String
   author      User         @relation("BlogAuthor", fields: [authorId], references: [id])
+  comments    Comment[]
+  reactions   Reaction[]
 
   @@map("blog_posts")
+}
+
+// ============================================
+// BLOG ENGAGEMENT (comments & reactions)
+// ============================================
+
+enum ReactionType {
+  LIKE      // 👍
+  LOVE      // ❤️
+  CELEBRATE // 🎉
+  WOW       // 😮
+  SAD       // 😢
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  content   String
+  edited    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  postId   String
+  post     BlogPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  authorId String
+  author   User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  // One-level threading: a reply points to its top-level parent comment
+  parentId String?
+  parent   Comment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies  Comment[] @relation("CommentReplies")
+
+  reactions Reaction[]
+
+  @@index([postId])
+  @@index([parentId])
+  @@map("comments")
+}
+
+model Reaction {
+  id        String       @id @default(cuid())
+  type      ReactionType
+  createdAt DateTime     @default(now())
+
+  // Relations
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // A reaction targets exactly one of: a post or a comment
+  postId    String?
+  post      BlogPost? @relation(fields: [postId], references: [id], onDelete: Cascade)
+  commentId String?
+  comment   Comment?  @relation(fields: [commentId], references: [id], onDelete: Cascade)
+
+  // One reaction per user per target (NULLs are distinct in Postgres, so the
+  // post-unique constraint is not triggered by comment reactions and vice versa)
+  @@unique([userId, postId])
+  @@unique([userId, commentId])
+  @@index([postId])
+  @@index([commentId])
+  @@map("reactions")
 }
 
 // ============================================
