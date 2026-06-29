@@ -11,6 +11,29 @@ if (ALLOW_WORDS.length) leoProfanity.remove(ALLOW_WORDS);
 
 const BAD_WORDS = new Set<string>(leoProfanity.list());
 
+// How profane words are displayed once masked.
+//  - REVEAL_START: number of leading characters to keep visible
+//  - REVEAL_END:   number of trailing characters to keep visible
+//  - MASK_CHAR:    character used for the masked portion
+// Defaults give the common style: first letter shown, rest asterisks
+// (e.g. "shit" -> "s***", "fuuuck" -> "f*****"). Set REVEAL_END = 1 for
+// a first-and-last style ("s**t"), or both to 0 to fully mask.
+const REVEAL_START = 1;
+const REVEAL_END = 1;
+const MASK_CHAR = "*";
+
+function maskToken(token: string): string {
+  const len = token.length;
+  const start = Math.min(REVEAL_START, len);
+  const end = Math.min(REVEAL_END, Math.max(0, len - start));
+  const maskedLen = len - start - end;
+
+  // Word too short to partially reveal without exposing it — mask it fully.
+  if (maskedLen <= 0) return MASK_CHAR.repeat(len);
+
+  return token.slice(0, start) + MASK_CHAR.repeat(maskedLen) + (end > 0 ? token.slice(len - end) : "");
+}
+
 // Common "leetspeak" character substitutions, mapped back to letters.
 const LEET_MAP: Record<string, string> = {
   "@": "a",
@@ -65,7 +88,7 @@ export function containsProfanity(text: string | null | undefined): boolean {
 export function cleanProfanity(text: string): string {
   if (!text) return text;
   return text.replace(TOKEN_RE, (token) =>
-    isProfaneToken(token) ? "*".repeat(token.length) : token
+    isProfaneToken(token) ? maskToken(token) : token
   );
 }
 
