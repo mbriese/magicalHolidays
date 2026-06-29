@@ -3,6 +3,7 @@ import prisma from "@/lib/prisma";
 import { getAuthUser } from "@/lib/auth";
 import { commentAuthorSelect, mapComment } from "@/lib/comments";
 import { summarizeReactions } from "@/lib/reactions";
+import { cleanProfanity } from "@/lib/profanity";
 
 export const dynamic = "force-dynamic";
 
@@ -110,7 +111,7 @@ export async function POST(
 
     const created = await prisma.comment.create({
       data: {
-        content,
+        content: cleanProfanity(content),
         postId: post.id,
         authorId: currentUser.id,
         parentId: resolvedParentId,

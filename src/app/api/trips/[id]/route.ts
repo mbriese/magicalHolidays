@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import prisma from "@/lib/prisma";
 import { getAuthUser } from "@/lib/auth";
+import { cleanProfanity, cleanMaybe } from "@/lib/profanity";
 
 // GET /api/trips/[id] - Get a single trip
 export async function GET(
@@ -55,7 +56,7 @@ export async function PUT(
 
     const { id } = await params;
     const body = await request.json();
-    const { name, destination, startDate, endDate, notes, guests, guestDetails, budgetEnabled, budgetAmount } = body;
+    const { startDate, endDate, guests, guestDetails, budgetEnabled, budgetAmount } = body;
 
     const existingTrip = await prisma.trip.findUnique({
       where: { id, ownerId: user.id },
@@ -65,12 +66,17 @@ export async function PUT(
       return NextResponse.json({ error: "Trip not found" }, { status: 404 });
     }
 
-    if (!name || !destination || !startDate || !endDate) {
+    if (!body.name || !body.destination || !startDate || !endDate) {
       return NextResponse.json(
         { error: "Name, destination, start date, and end date are required" },
         { status: 400 }
       );
     }
+
+    // Mask profanity in free-text fields before saving.
+    const name = cleanProfanity(body.name);
+    const destination = cleanProfanity(body.destination);
+    const notes = cleanMaybe(body.notes);
 
     const details = Array.isArray(guestDetails) ? guestDetails : null;
     const guestNames = details && details.length > 0

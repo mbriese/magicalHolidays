@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getAuthUser } from "@/lib/auth";
 import { commentAuthorSelect, mapComment } from "@/lib/comments";
+import { cleanProfanity } from "@/lib/profanity";
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +42,7 @@ export async function PATCH(
 
     const updated = await prisma.comment.update({
       where: { id },
-      data: { content, edited: true },
+      data: { content: cleanProfanity(content), edited: true },
       include: {
         author: { select: commentAuthorSelect },
         reactions: { select: { type: true, userId: true } },

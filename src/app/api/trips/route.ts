@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getAuthUser } from "@/lib/auth";
+import { cleanProfanity, cleanMaybe } from "@/lib/profanity";
 
 // GET /api/trips - Fetch all trips for the authenticated user
 export async function GET() {
@@ -39,14 +40,19 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { name, destination, startDate, endDate, notes, guests, guestDetails, budgetEnabled, budgetAmount } = body;
+    const { startDate, endDate, guests, guestDetails, budgetEnabled, budgetAmount } = body;
 
-    if (!name || !destination || !startDate || !endDate) {
+    if (!body.name || !body.destination || !startDate || !endDate) {
       return NextResponse.json(
         { error: "Name, destination, start date, and end date are required" },
         { status: 400 }
       );
     }
+
+    // Mask profanity in free-text fields before saving.
+    const name = cleanProfanity(body.name);
+    const destination = cleanProfanity(body.destination);
+    const notes = cleanMaybe(body.notes);
 
     const existingTrips = await prisma.trip.findMany({
       where: { ownerId: user.id },

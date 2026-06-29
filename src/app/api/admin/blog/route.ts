@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getAdminUser } from "@/lib/auth";
 import { slugify } from "@/lib/slug";
+import { cleanProfanity, cleanMaybe } from "@/lib/profanity";
 
 export const dynamic = "force-dynamic";
 
@@ -73,10 +74,10 @@ export async function POST(request: NextRequest) {
 
     const post = await prisma.blogPost.create({
       data: {
-        title,
+        title: cleanProfanity(title),
         slug,
-        excerpt: excerpt || null,
-        content,
+        excerpt: cleanMaybe(excerpt || null),
+        content: cleanProfanity(content),
         category: category_,
         isPublished: published,
         publishedAt: published ? new Date() : null,

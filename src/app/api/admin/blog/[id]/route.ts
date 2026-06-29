@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getAdminUser } from "@/lib/auth";
 import { slugify } from "@/lib/slug";
+import { cleanProfanity, cleanMaybe } from "@/lib/profanity";
 
 export const dynamic = "force-dynamic";
 
@@ -78,9 +79,9 @@ export async function PATCH(
     const post = await prisma.blogPost.update({
       where: { id },
       data: {
-        ...(title !== undefined ? { title } : {}),
-        ...(content !== undefined ? { content } : {}),
-        ...(excerpt !== undefined ? { excerpt: excerpt || null } : {}),
+        ...(title !== undefined ? { title: cleanProfanity(title) } : {}),
+        ...(content !== undefined ? { content: cleanProfanity(content) } : {}),
+        ...(excerpt !== undefined ? { excerpt: cleanMaybe(excerpt || null) } : {}),
         ...(category !== undefined ? { category } : {}),
         slug,
         isPublished: willPublish,
